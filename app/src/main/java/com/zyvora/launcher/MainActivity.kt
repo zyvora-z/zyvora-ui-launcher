@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         val apps = loadApps()
         setContent {
             var query by remember { mutableStateOf("") }
+            var clayMode by remember { mutableStateOf(true) }
             val filtered = apps.filter { it.label.contains(query, ignoreCase = true) }
             val bg = Color(0xFF07111D)
             val cyan = Color(0xFF62E8FF)
@@ -52,12 +53,17 @@ class MainActivity : ComponentActivity() {
                                 Text("ZYVORA", color = cyan, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
                                 Text("UNIFIED INTERFACE", color = white, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
                             }
-                            GlassPanel(Modifier, RoundedCornerShape(50.dp)) {
-                                Text("ALL SYSTEMS  •  ONLINE", color = cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp))
+                            Box(
+                                Modifier.background(gold.copy(alpha = .12f), RoundedCornerShape(50.dp))
+                                    .border(1.dp, gold.copy(alpha = .42f), RoundedCornerShape(50.dp))
+                                    .clickable { clayMode = !clayMode }
+                                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                            ) {
+                                Text(if (clayMode) "CLAY MODE" else "GLASS MODE", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                             }
                         }
                         Spacer(Modifier.height(16.dp))
-                        GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp)) {
+                        if (clayMode) ClayPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp)) {
                             Column(Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
@@ -84,6 +90,26 @@ class MainActivity : ComponentActivity() {
                                     Metric("WORKSPACE", "ACTIVE", white, Modifier.weight(1f))
                                     Metric("SECURITY", "READY", white, Modifier.weight(1f))
                                     Metric("INTERFACE", "HYBRID", white, Modifier.weight(1f))
+                                }
+                            }
+                        } else {
+                            GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp)) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("J.A.R.V.I.S.", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                    Text("Good day, creator.", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                    Text("Developer tools • AI assistant • Iron Man HUD", color = white.copy(alpha = .65f), fontSize = 11.sp)
+                                    Spacer(Modifier.height(13.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        StatusChip("DEV", "CODE / BUILD", cyan, Modifier.weight(1f))
+                                        StatusChip("ARC", "CORE READY", gold, Modifier.weight(1f))
+                                        StatusChip("HUD", "MARK VII", red, Modifier.weight(1f))
+                                    }
+                                    Spacer(Modifier.height(12.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Metric("WORKSPACE", "ACTIVE", white, Modifier.weight(1f))
+                                        Metric("SECURITY", "READY", white, Modifier.weight(1f))
+                                        Metric("INTERFACE", "HYBRID", white, Modifier.weight(1f))
+                                    }
                                 }
                             }
                         }
@@ -116,7 +142,7 @@ class MainActivity : ComponentActivity() {
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 items(filtered, key = { it.packageName }) { app ->
-                                    AppTile(app) { packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) } }
+                                    AppTile(app, clayMode) { packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) } }
                                 }
                             }
                         }
@@ -168,14 +194,29 @@ private fun Metric(label: String, value: String, color: Color, modifier: Modifie
 }
 
 @Composable
-private fun AppTile(app: AppEntry, onClick: () -> Unit) {
+private fun AppTile(app: AppEntry, clayMode: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color.White.copy(alpha = .15f), Color.White.copy(alpha = .045f))), RoundedCornerShape(19.dp))
-            .border(1.dp, Color.White.copy(alpha = .19f), RoundedCornerShape(19.dp)).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth()
+            .then(if (clayMode) Modifier.shadow(8.dp, RoundedCornerShape(22.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF29435D), Color(0xFF172A3E))), RoundedCornerShape(22.dp))
+                .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(22.dp))
+            else Modifier.background(Brush.linearGradient(listOf(Color.White.copy(alpha = .15f), Color.White.copy(alpha = .045f))), RoundedCornerShape(19.dp))
+                .border(1.dp, Color.White.copy(alpha = .19f), RoundedCornerShape(19.dp)))
+            .clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(bitmap = app.icon.asImageBitmap(), contentDescription = app.label, modifier = Modifier.size(43.dp))
         Spacer(Modifier.height(7.dp))
         androidx.compose.material3.Text(app.label, color = Color(0xFFEAF8FF), fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
     }
+}
+
+@Composable
+private fun ClayPanel(modifier: Modifier, shape: RoundedCornerShape, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = .45f), spotColor = Color(0xFF8FCFFF).copy(alpha = .12f))
+            .background(Brush.linearGradient(listOf(Color(0xFF29435D), Color(0xFF172B40), Color(0xFF20364D))), shape)
+            .border(1.dp, Color.White.copy(alpha = .13f), shape),
+        content = content
+    )
 }
