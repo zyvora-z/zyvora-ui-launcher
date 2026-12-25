@@ -18,12 +18,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -33,125 +34,113 @@ import androidx.compose.ui.unit.sp
 
 private data class AppEntry(val label: String, val packageName: String, val icon: Bitmap)
 
+private enum class LauncherTab { HOME, APPS, DEV }
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val apps = loadApps()
         setContent {
             var query by remember { mutableStateOf("") }
-            var clayMode by remember { mutableStateOf(true) }
-            val filtered = apps.filter { it.label.contains(query, ignoreCase = true) }
-            val bg = Color(0xFF07111D)
-            val cyan = Color(0xFF62E8FF)
-            val gold = Color(0xFFFFC56B)
-            val red = Color(0xFFFF5B61)
-            val white = Color(0xFFEAF8FF)
-            MaterialTheme(colorScheme = darkColorScheme(background = bg, surface = Color(0xFF142638), primary = cyan)) {
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101D32), bg, Color(0xFF090E18))))) {
-                    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp)) {
+            var tab by remember { mutableStateOf(LauncherTab.HOME) }
+            val filtered = apps.filter {
+                it.label.contains(query, ignoreCase = true) ||
+                    it.packageName.contains(query, ignoreCase = true)
+            }
+            val bg = Color(0xFF080D18)
+            val white = Color(0xFFF4F6FC)
+            val muted = Color(0xFF9BA8BA)
+            val blue = Color(0xFF91B9FF)
+            val violet = Color(0xFFB6A1FF)
+            val mint = Color(0xFF8FE3D0)
+
+            MaterialTheme(colorScheme = darkColorScheme(background = bg, surface = Color(0xFF182235), primary = blue)) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(Color(0xFF18243A), Color(0xFF0B1220), bg))
+                    )
+                ) {
+                    Column(Modifier.fillMaxSize().padding(start = 19.dp, end = 19.dp, top = 17.dp, bottom = 10.dp)) {
+                        // One UI-inspired large, calm header
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("ZYVORA", color = cyan, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
-                                Text("UNIFIED INTERFACE", color = white, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("ZYVORA  /  NEXUS", color = blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
+                                Text(
+                                    when (tab) {
+                                        LauncherTab.HOME -> "Good evening."
+                                        LauncherTab.APPS -> "Your apps."
+                                        LauncherTab.DEV -> "Developer space."
+                                    },
+                                    color = white, fontSize = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.7).sp
+                                )
                             }
                             Box(
-                                Modifier.background(gold.copy(alpha = .12f), RoundedCornerShape(50.dp))
-                                    .border(1.dp, gold.copy(alpha = .42f), RoundedCornerShape(50.dp))
-                                    .clickable { clayMode = !clayMode }
-                                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                                Modifier.size(43.dp).clip(CircleShape)
+                                    .background(Brush.linearGradient(listOf(Color(0xFF8DBBFF), Color(0xFFB5A0FF))))
+                                    .border(1.dp, Color.White.copy(alpha = .55f), CircleShape),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(if (clayMode) "CLAY MODE" else "GLASS MODE", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                            }
-                        }
-                        Spacer(Modifier.height(16.dp))
-                        if (clayMode) ClayPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp)) {
-                            Column(Modifier.padding(16.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text("J.A.R.V.I.S.", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                                        Text("Good day, creator.", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                        Text("Your workspace is ready.", color = white.copy(alpha = .62f), fontSize = 11.sp)
-                                    }
-                                    Box(Modifier.size(76.dp).border(1.dp, cyan.copy(alpha = .65f), CircleShape).background(Brush.radialGradient(listOf(cyan.copy(alpha = .28f), Color.Transparent)), CircleShape), contentAlignment = Alignment.Center) {
-                                        Box(Modifier.size(48.dp).border(2.dp, cyan.copy(alpha = .8f), CircleShape), contentAlignment = Alignment.Center) {
-                                            Text("Z", color = cyan, fontSize = 28.sp, fontWeight = FontWeight.Light)
-                                        }
-                                    }
-                                }
-                                Spacer(Modifier.height(16.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    StatusChip("DEV", "CODE / BUILD", cyan, Modifier.weight(1f))
-                                    StatusChip("ARC", "CORE READY", gold, Modifier.weight(1f))
-                                    StatusChip("HUD", "MARK VII", red, Modifier.weight(1f))
-                                }
-                                Spacer(Modifier.height(13.dp))
-                                Text("SYSTEM DIAGNOSTICS  /  LOCAL DEVICE", color = cyan.copy(alpha = .9f), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                                Spacer(Modifier.height(7.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Metric("WORKSPACE", "ACTIVE", white, Modifier.weight(1f))
-                                    Metric("SECURITY", "READY", white, Modifier.weight(1f))
-                                    Metric("INTERFACE", "HYBRID", white, Modifier.weight(1f))
-                                }
-                            }
-                        } else {
-                            GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp)) {
-                                Column(Modifier.padding(16.dp)) {
-                                    Text("J.A.R.V.I.S.", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                                    Text("Good day, creator.", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                    Text("Developer tools • AI assistant • Iron Man HUD", color = white.copy(alpha = .65f), fontSize = 11.sp)
-                                    Spacer(Modifier.height(13.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        StatusChip("DEV", "CODE / BUILD", cyan, Modifier.weight(1f))
-                                        StatusChip("ARC", "CORE READY", gold, Modifier.weight(1f))
-                                        StatusChip("HUD", "MARK VII", red, Modifier.weight(1f))
-                                    }
-                                    Spacer(Modifier.height(12.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        Metric("WORKSPACE", "ACTIVE", white, Modifier.weight(1f))
-                                        Metric("SECURITY", "READY", white, Modifier.weight(1f))
-                                        Metric("INTERFACE", "HYBRID", white, Modifier.weight(1f))
-                                    }
-                                }
+                                Text("Z", color = Color(0xFF111827), fontSize = 22.sp, fontWeight = FontWeight.Black)
                             }
                         }
                         Spacer(Modifier.height(17.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("APPLICATIONS", color = cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                            Spacer(Modifier.weight(1f))
-                            Text("${filtered.size} APPS", color = white.copy(alpha = .55f), fontSize = 10.sp)
-                        }
-                        Spacer(Modifier.height(9.dp))
-                        BasicTextField(
-                            value = query, onValueChange = { query = it }, singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = white, fontSize = 14.sp),
-                            modifier = Modifier.fillMaxWidth().background(Color.White.copy(alpha = .07f), RoundedCornerShape(16.dp))
-                                .border(1.dp, Color.White.copy(alpha = .14f), RoundedCornerShape(16.dp)).padding(15.dp),
-                            decorationBox = { inner ->
-                                if (query.isEmpty()) androidx.compose.material3.Text("⌕  Search applications...", color = white.copy(alpha = .45f), fontSize = 14.sp)
-                                inner()
+
+                        when (tab) {
+                            LauncherTab.HOME -> {
+                                HomeDashboard(
+                                    apps = apps,
+                                    query = query,
+                                    onQuery = { query = it },
+                                    onOpenApps = { tab = LauncherTab.APPS },
+                                    onLaunch = { launchApp(it) },
+                                    white = white,
+                                    muted = muted,
+                                    blue = blue,
+                                    violet = violet,
+                                    mint = mint
+                                )
                             }
-                        )
-                        Spacer(Modifier.height(11.dp))
-                        if (filtered.isEmpty()) {
-                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { androidx.compose.material3.Text("No applications found", color = white.copy(alpha = .6f)) }
-                        } else {
-                            LazyVerticalGrid(
-                                columns = GridCells.Adaptive(minSize = 78.dp),
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(bottom = 14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(9.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                items(filtered, key = { it.packageName }) { app ->
-                                    AppTile(app, clayMode) { packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) } }
+                            LauncherTab.APPS -> {
+                                SearchField(query, { query = it }, white, blue)
+                                Spacer(Modifier.height(13.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("APP LIBRARY", color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.weight(1f))
+                                    Text("${filtered.size} INSTALLED", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                if (filtered.isEmpty()) {
+                                    EmptyState("No matching apps", muted, blue, Modifier.weight(1f))
+                                } else {
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Adaptive(minSize = 76.dp),
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(bottom = 14.dp, top = 3.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(11.dp)
+                                    ) {
+                                        items(filtered, key = { it.packageName }) { app ->
+                                            AppTile(app, blue) { launchApp(app) }
+                                        }
+                                    }
                                 }
                             }
+                            LauncherTab.DEV -> {
+                                DeveloperDashboard(appCount = apps.size, white = white, muted = muted, blue = blue, violet = violet, mint = mint)
+                                Spacer(Modifier.weight(1f))
+                            }
                         }
-                        androidx.compose.material3.Text("BUILD. CREATE. INNOVATE.  •  ZYVORA", color = white.copy(alpha = .35f), fontSize = 9.sp, letterSpacing = 1.4.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+
+                        Spacer(Modifier.height(10.dp))
+                        FloatingDock(tab = tab, blue = blue, violet = violet, onSelect = { tab = it })
                     }
                 }
             }
         }
+    }
+
+    private fun launchApp(app: AppEntry) {
+        packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) }
     }
 
     @Suppress("DEPRECATION")
@@ -160,7 +149,11 @@ class MainActivity : ComponentActivity() {
         return packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL).mapNotNull { info ->
             val activity = info.activityInfo ?: return@mapNotNull null
             val drawable = info.loadIcon(packageManager)
-            val bitmap = Bitmap.createBitmap(drawable.intrinsicWidth.coerceAtLeast(1), drawable.intrinsicHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            val bitmap = Bitmap.createBitmap(
+                drawable.intrinsicWidth.coerceAtLeast(1),
+                drawable.intrinsicHeight.coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888
+            )
             val canvas = Canvas(bitmap)
             drawable.setBounds(0, 0, canvas.width, canvas.height)
             drawable.draw(canvas)
@@ -170,54 +163,235 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun GlassPanel(modifier: Modifier, shape: RoundedCornerShape, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.background(Brush.linearGradient(listOf(Color.White.copy(alpha = .13f), Color(0xFF9EDFFF).copy(alpha = .035f), Color.White.copy(alpha = .055f))), shape)
-            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .34f), Color(0xFF62E8FF).copy(alpha = .16f), Color.White.copy(alpha = .08f))), shape),
-        content = content
-    )
-}
+private fun HomeDashboard(
+    apps: List<AppEntry>,
+    query: String,
+    onQuery: (String) -> Unit,
+    onOpenApps: () -> Unit,
+    onLaunch: (AppEntry) -> Unit,
+    white: Color,
+    muted: Color,
+    blue: Color,
+    violet: Color,
+    mint: Color
+) {
+    Column(Modifier.fillMaxSize()) {
+        // iOS Liquid Glass-inspired translucent assistant card
+        Column(
+            Modifier.fillMaxWidth()
+                .shadow(18.dp, RoundedCornerShape(29.dp), ambientColor = blue.copy(alpha = .10f))
+                .background(
+                    Brush.linearGradient(listOf(Color(0xCC354765), Color(0xAA202D45), Color(0x99333A59))),
+                    RoundedCornerShape(29.dp)
+                )
+                .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .42f), blue.copy(alpha = .19f), violet.copy(alpha = .22f))), RoundedCornerShape(29.dp))
+                .padding(17.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("J.A.R.V.I.S.  •  PERSONAL CORE", color = blue, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Text("Ready when you are.", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("One workspace. Three minds.", color = muted, fontSize = 11.sp)
+                }
+                Box(
+                    Modifier.size(65.dp).clip(CircleShape)
+                        .background(Brush.radialGradient(listOf(blue.copy(alpha = .42f), violet.copy(alpha = .12f), Color.Transparent)))
+                        .border(1.dp, Color.White.copy(alpha = .34f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Z", color = white, fontSize = 31.sp, fontWeight = FontWeight.Light)
+                }
+            }
+            Spacer(Modifier.height(17.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IdentityPill("DEV", "CODE / BUILD", mint, Modifier.weight(1f))
+                IdentityPill("JARVIS", "ASSISTANT", blue, Modifier.weight(1f))
+                IdentityPill("HUD", "MARK VII", violet, Modifier.weight(1f))
+            }
+        }
 
-@Composable
-private fun StatusChip(title: String, detail: String, color: Color, modifier: Modifier) {
-    Column(modifier.background(color.copy(alpha = .09f), RoundedCornerShape(12.dp)).border(1.dp, color.copy(alpha = .3f), RoundedCornerShape(12.dp)).padding(9.dp)) {
-        androidx.compose.material3.Text(title, color = color, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        androidx.compose.material3.Text(detail, color = Color.White.copy(alpha = .72f), fontSize = 8.sp, maxLines = 1)
+        Spacer(Modifier.height(17.dp))
+        SearchField(query, onQuery, white, blue)
+        Spacer(Modifier.height(17.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Quick launch", color = white, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Your recent-style app shelf", color = muted, fontSize = 10.sp)
+            }
+            Text("SEE ALL  ↗", color = blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onOpenApps).padding(7.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        if (apps.isEmpty()) {
+            EmptyState("No launchable apps found", muted, blue, Modifier.weight(1f))
+        } else {
+            val quickApps = apps.take(8)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(quickApps, key = { it.packageName }) { app -> AppTile(app, blue) { onLaunch(app) } }
+            }
+        }
     }
 }
 
 @Composable
-private fun Metric(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier.background(Color.Black.copy(alpha = .16f), RoundedCornerShape(9.dp)).padding(8.dp)) {
-        androidx.compose.material3.Text(label, color = color.copy(alpha = .52f), fontSize = 7.sp, letterSpacing = .7.sp)
-        androidx.compose.material3.Text(value, color = color, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+private fun SearchField(query: String, onQuery: (String) -> Unit, white: Color, blue: Color) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(Color.White.copy(alpha = .085f))
+            .border(1.dp, Color.White.copy(alpha = .17f), RoundedCornerShape(20.dp))
+            .padding(horizontal = 15.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("⌕", color = blue, fontSize = 21.sp)
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) Text("Search apps and tools", color = white.copy(alpha = .43f), fontSize = 13.sp)
+            BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = white, fontSize = 13.sp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (query.isNotEmpty()) {
+            Text("×", color = white.copy(alpha = .75f), fontSize = 18.sp, modifier = Modifier.clickable { onQuery("") })
+        }
     }
 }
 
 @Composable
-private fun AppTile(app: AppEntry, clayMode: Boolean, onClick: () -> Unit) {
+private fun IdentityPill(title: String, subtitle: String, tint: Color, modifier: Modifier) {
     Column(
-        Modifier.fillMaxWidth()
-            .then(if (clayMode) Modifier.shadow(8.dp, RoundedCornerShape(22.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF29435D), Color(0xFF172A3E))), RoundedCornerShape(22.dp))
-                .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(22.dp))
-            else Modifier.background(Brush.linearGradient(listOf(Color.White.copy(alpha = .15f), Color.White.copy(alpha = .045f))), RoundedCornerShape(19.dp))
-                .border(1.dp, Color.White.copy(alpha = .19f), RoundedCornerShape(19.dp)))
-            .clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        modifier.clip(RoundedCornerShape(15.dp))
+            .background(tint.copy(alpha = .11f))
+            .border(1.dp, tint.copy(alpha = .27f), RoundedCornerShape(15.dp))
+            .padding(horizontal = 9.dp, vertical = 10.dp)
+    ) {
+        Text(title, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .5.sp)
+        Text(subtitle, color = Color.White.copy(alpha = .70f), fontSize = 7.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun AppTile(app: AppEntry, accent: Color, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp))
+            .background(Brush.linearGradient(listOf(Color.White.copy(alpha = .13f), Color.White.copy(alpha = .055f))))
+            .border(1.dp, Color.White.copy(alpha = .15f), RoundedCornerShape(21.dp))
+            .clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(bitmap = app.icon.asImageBitmap(), contentDescription = app.label, modifier = Modifier.size(43.dp))
+        Box(
+            Modifier.size(49.dp).clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = .075f))
+                .border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(bitmap = app.icon.asImageBitmap(), contentDescription = app.label, modifier = Modifier.size(37.dp))
+        }
         Spacer(Modifier.height(7.dp))
-        androidx.compose.material3.Text(app.label, color = Color(0xFFEAF8FF), fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
+        Text(app.label, color = Color(0xFFF1F5FC), fontSize = 9.sp, maxLines = 1, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-private fun ClayPanel(modifier: Modifier, shape: RoundedCornerShape, content: @Composable ColumnScope.() -> Unit) {
+private fun DeveloperDashboard(appCount: Int, white: Color, muted: Color, blue: Color, violet: Color, mint: Color) {
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(25.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1E3045), Color(0xFF111D2D))))
+                .border(1.dp, blue.copy(alpha = .24f), RoundedCornerShape(25.dp)).padding(17.dp)
+        ) {
+            Text("ZYVORA DEV CONSOLE", color = mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+            Spacer(Modifier.height(9.dp))
+            Text("Build. Create. Innovate.", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("A compact workspace for your development flow.", color = muted, fontSize = 11.sp)
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DevMetric("LOCAL APPS", appCount.toString(), blue, Modifier.weight(1f))
+                DevMetric("RUNTIME", "ANDROID", violet, Modifier.weight(1f))
+                DevMetric("CORE", "ZYVORA", mint, Modifier.weight(1f))
+            }
+        }
+        Spacer(Modifier.height(13.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                .background(Color(0xFF090F1B))
+                .border(1.dp, Color(0xFF34445D), RoundedCornerShape(22.dp)).padding(15.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("●", color = mint, fontSize = 9.sp)
+                Spacer(Modifier.width(7.dp))
+                Text("main.kt", color = white, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("KOTLIN  •  COMPOSE", color = muted, fontSize = 8.sp, letterSpacing = .7.sp)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("val ecosystem = ZYVORA(", color = blue, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text("    interface = \"One UI × Liquid Glass\",", color = Color(0xFFB6A1FF), fontSize = 11.sp)
+            Text("    intelligence = \"JARVIS\",", color = Color(0xFFB6A1FF), fontSize = 11.sp)
+            Text("    mode = \"Developer\"", color = Color(0xFFB6A1FF), fontSize = 11.sp)
+            Text(")", color = blue, fontSize = 12.sp)
+        }
+        Spacer(Modifier.height(13.dp))
+        Text("DESIGNED FOR BUILDERS", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+    }
+}
+
+@Composable
+private fun DevMetric(label: String, value: String, tint: Color, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(tint.copy(alpha = .09f)).border(1.dp, tint.copy(alpha = .2f), RoundedCornerShape(14.dp)).padding(10.dp)) {
+        Text(label, color = mutedColor(tint), fontSize = 7.sp, letterSpacing = .5.sp)
+        Text(value, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun mutedColor(color: Color): Color = color.copy(alpha = .65f)
+
+@Composable
+private fun EmptyState(message: String, muted: Color, accent: Color, modifier: Modifier) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("⌕", color = accent, fontSize = 34.sp)
+            Text(message, color = muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun FloatingDock(tab: LauncherTab, blue: Color, violet: Color, onSelect: (LauncherTab) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().shadow(17.dp, RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xDD27354B), Color(0xCC1C293E), Color(0xDD30314D))))
+            .border(1.dp, Color.White.copy(alpha = .20f), RoundedCornerShape(28.dp))
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        DockItem("⌂", "Home", tab == LauncherTab.HOME, blue, Modifier.weight(1f)) { onSelect(LauncherTab.HOME) }
+        DockItem("▦", "Apps", tab == LauncherTab.APPS, blue, Modifier.weight(1f)) { onSelect(LauncherTab.APPS) }
+        DockItem("</>", "Dev", tab == LauncherTab.DEV, violet, Modifier.weight(1f)) { onSelect(LauncherTab.DEV) }
+    }
+}
+
+@Composable
+private fun DockItem(icon: String, label: String, selected: Boolean, tint: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = .45f), spotColor = Color(0xFF8FCFFF).copy(alpha = .12f))
-            .background(Brush.linearGradient(listOf(Color(0xFF29435D), Color(0xFF172B40), Color(0xFF20364D))), shape)
-            .border(1.dp, Color.White.copy(alpha = .13f), shape),
-        content = content
-    )
+        modifier.clip(RoundedCornerShape(20.dp))
+            .background(if (selected) tint.copy(alpha = .19f) else Color.Transparent)
+            .clickable(onClick = onClick).padding(vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(icon, color = if (selected) tint else Color.White.copy(alpha = .68f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (selected) tint else Color.White.copy(alpha = .66f), fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+    }
 }
